@@ -10,7 +10,6 @@ namespace UOL.UnifeedIEWebBrowserWinForms
 	using System.Threading.Tasks;
 	using System.Web;
 	using System.Windows.Forms;
-	using Microsoft.Toolkit.Win32.UI.Controls.Interop.WinRT;
 	using Microsoft.Web.WebView2.Core;
 	using Newtonsoft.Json;
 	using UOL.SharedCode.Authentication;
@@ -77,12 +76,8 @@ namespace UOL.UnifeedIEWebBrowserWinForms
 				Log($"WebView2 (Edge) is available with version {webViewVersionAvail}! ");
 
 				WebView2Available = true;
-				// Enable WebView2 form control
 				browser.Enabled = true;
 				browser.Visible = true;
-				// Disable legacy WebViewCompatible form control
-				webView1.Enabled = false;
-				webView1.Visible = false;
 
 				browser.EnsureCoreWebView2Async().GetAwaiter().OnCompleted(() =>
 				{
@@ -91,43 +86,25 @@ namespace UOL.UnifeedIEWebBrowserWinForms
 					browser.CoreWebView2.NewWindowRequested += Browser_NewWindowRequested;
 				});
 			}
-			catch (WebView2RuntimeNotFoundException)
+			catch (WebView2RuntimeNotFoundException ex)
 			{
-				Log($"WebView2 is NOT available!");
-				// Fallback to legacy WebView form control
+				Log($"WebView2 Runtime is not available: {ex.Message}");
 				WebView2Available = false;
-				// Disable WebView2 form control
 				browser.Enabled = false;
 				browser.Visible = false;
-
-				if (webView1 != null)
-				{
-					// Enable legacy WebViewCompatible form control
-					webView1.Enabled = true;
-					webView1.Visible = true;
-					if (webView1.Controls[0] is Microsoft.Toolkit.Forms.UI.Controls.WebView webView)
-					{
-						webView.UnsupportedUriSchemeIdentified += WebView_UnsupportedUriSchemeIdentified;
-						webView.NewWindowRequested += WebView_NewWindowRequested;
-						webView.NavigationStarting += WebView_NavigationStarting;
-					}
-					else if (browser.Controls[0] is WebBrowser webBrowser)
-					{
-						webBrowser.ScriptErrorsSuppressed = false;
-						webView1.NavigationStarting += WebView_NavigationStarting;
-					}
-				}
 			}
 		}
 
 		private async void Form1_Load(object sender, EventArgs e)
 		{
-			var browserType = browser.ToString();
 			if (!WebView2Available)
 			{
-				browserType = webView1.ToString();
+				MessageBox.Show("The Microsoft Edge WebView2 Runtime is required to run this application.", "WebView2 Runtime required", MessageBoxButtons.OK, MessageBoxIcon.Error);
+				Close();
+				return;
 			}
-			Log($"Form loaded. Webbrowser type: {browserType}");
+
+			Log($"Form loaded. Webbrowser type: {browser}");
 			Log($"Starting authentication");
 			await Authenticate();
 		}
@@ -241,60 +218,6 @@ namespace UOL.UnifeedIEWebBrowserWinForms
 			{
 				SharedCode.Web.SystemBrowser.OpenBrowser(e.Uri.ToString());
 			}
-		}
-
-		/// <summary>
-		/// UnsupportedUriSchemeIdentified event handler for legacy WebView browser
-		/// </summary>
-		/// <param name="sender"></param>
-		/// <param name="e"></param>
-		private async void WebView_UnsupportedUriSchemeIdentified(object sender, WebViewControlUnsupportedUriSchemeIdentifiedEventArgs e)
-		{
-			// Log($"WebView_UnsupportedUriSchemeIdentified: {e.Uri}");
-			if (e.Uri.Scheme == UnifeedSchemeName)
-			{
-				e.Handled = true;
-				Log($"Interfaced (through WebView.UnsupportedUriSchemeIdentified)! {e.Uri}");
-
-				await UnifeedInterfaced(e.Uri);
-			}
-		}
-
-		/// <summary>
-		/// NavigationStarting event handler for legacy WebView browser
-		/// </summary>
-		/// <param name="sender"></param>
-		/// <param name="e"></param>
-		private async void WebView_NavigationStarting(object sender, WebViewControlNavigationStartingEventArgs e)
-		{
-			// Log($"WebView_NavigationStarting: {e.Uri}");
-			if (e.Uri.Scheme == UnifeedSchemeName)
-			{
-				e.Cancel = true;
-				Log($"Interfaced (through WebView.NavigationStarting)! {e.Uri}");
-
-				await UnifeedInterfaced(e.Uri);
-			}
-			else if (e.Uri.AbsolutePath.EndsWith("account/ForgotPasswordConfirmation", StringComparison.OrdinalIgnoreCase))
-			{
-				e.Cancel = true;
-				await Authenticate();
-				BeginInvoke(new Action(() =>
-				{
-					MessageBox.Show("An email is on it's way to your mailbox with instructions on how to reset your password.", "Password reset requested", MessageBoxButtons.OK);
-				}));
-			}
-		}
-
-		/// <summary>
-		/// NewWindowRequested event handler for legacy WebView browser
-		/// </summary>
-		/// <param name="sender"></param>
-		/// <param name="e"></param>
-		private void WebView_NewWindowRequested(object sender, WebViewControlNewWindowRequestedEventArgs e)
-		{
-			Log($"WebView_NewWindowRequested: {e.Uri}");
-			SharedCode.Web.SystemBrowser.OpenBrowser(e.Uri.ToString());
 		}
 
 		private async Task UnifeedInterfaced(Uri interfaceUrl)
@@ -547,17 +470,10 @@ namespace UOL.UnifeedIEWebBrowserWinForms
 			await Authenticate();
 		}
 
-		private async Task Navigate(string url, bool ensureWv2Created = true)
+		private async Task Navigate(string url)
 		{
-			if (WebView2Available)
-			{
-				await browser.EnsureCoreWebView2Async();
-				browser.CoreWebView2.Navigate(url);
-			}
-			else
-			{
-				webView1.Navigate(url);
-			}
+			await browser.EnsureCoreWebView2Async();
+			browser.CoreWebView2.Navigate(url);
 		}
 
 		private void btnDownload_Click(object sender, EventArgs e)

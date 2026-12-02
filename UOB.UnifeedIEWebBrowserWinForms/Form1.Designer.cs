@@ -43,7 +43,6 @@ namespace UOL.UnifeedIEWebBrowserWinForms
 			btnClearLog = new System.Windows.Forms.Button();
 			btnReset = new System.Windows.Forms.Button();
 			logBox = new System.Windows.Forms.TextBox();
-			webView1 = new Microsoft.Toolkit.Forms.UI.Controls.WebViewCompatible();
 			((System.ComponentModel.ISupportInitialize)splitContainer1).BeginInit();
 			splitContainer1.Panel1.SuspendLayout();
 			splitContainer1.Panel2.SuspendLayout();
@@ -221,7 +220,6 @@ namespace UOL.UnifeedIEWebBrowserWinForms
 		private System.Windows.Forms.Button tbnStartClear;
 		private System.Windows.Forms.Button btnDownload;
 		private System.Windows.Forms.Button btnReset;
-		private Microsoft.Toolkit.Forms.UI.Controls.WebViewCompatible webView1;
 		private System.Windows.Forms.Label lblLastObject;
 		private System.Windows.Forms.Label label1;
 		private System.Windows.Forms.Button btnDownloadJson;
