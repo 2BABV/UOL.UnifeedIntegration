@@ -4,7 +4,7 @@
 	{
 		UnknownError,
 		Success,
-		Timeout
+		Timeout,
 	}
 
 	public class BrowserResult

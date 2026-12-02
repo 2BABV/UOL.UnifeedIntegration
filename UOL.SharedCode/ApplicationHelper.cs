@@ -10,10 +10,8 @@
 		{
 			get
 			{
-				var codeBase = Assembly.GetExecutingAssembly().CodeBase;
-				var uri = new UriBuilder(codeBase);
-				var path = Uri.UnescapeDataString(uri.Path);
-				return Path.GetDirectoryName(path);
+				var assemblyLocation = Assembly.GetExecutingAssembly().Location;
+				return Path.GetDirectoryName(assemblyLocation);
 			}
 		}
 	}

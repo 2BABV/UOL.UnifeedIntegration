@@ -1,7 +1,6 @@
 ﻿namespace UOL.SharedCode.Authentication
 {
-	using System.IO;
-	using System.Net;
+	using System.Net.Http;
 	using System.Text;
 
 	using Newtonsoft.Json;
@@ -10,30 +9,13 @@
 	{
 		public static OAuthToken RetrieveToken(string autorizeServer, string postMessage)
 		{
-			// Create Object's
-			var request = WebRequest.CreateHttp(autorizeServer);
-
-			// Set request data
-			var data = Encoding.UTF8.GetBytes(postMessage);
-
-			// Set request method, contentType and contentLength
-			request.Method = "POST";
-			request.ContentType = "application/x-www-form-urlencoded; charset=utf-8";
-			request.ContentLength = data.Length;
-
-			using (var stream = request.GetRequestStream())
+			using (var content = new StringContent(postMessage, Encoding.UTF8, "application/x-www-form-urlencoded"))
+			using (var response = WebService.HttpClientHelpers.GetHttpClient().PostAsync(autorizeServer, content).ConfigureAwait(false).GetAwaiter().GetResult())
 			{
-				stream.Write(data, 0, data.Length);
+				response.EnsureSuccessStatusCode();
+				var responseString = response.Content.ReadAsStringAsync().ConfigureAwait(false).GetAwaiter().GetResult();
+				return JsonConvert.DeserializeObject<OAuthToken>(responseString);
 			}
-
-			// Get response
-			var response = (HttpWebResponse)request.GetResponse();
-			var responseString = new StreamReader(response.GetResponseStream()).ReadToEnd();
-
-			// Save response
-			var token = JsonConvert.DeserializeObject<OAuthToken>(responseString);
-
-			return token;
 		}
 	}
 }

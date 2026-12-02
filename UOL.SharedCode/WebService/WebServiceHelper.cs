@@ -36,19 +36,20 @@
 
 		public static async Task<string> PostJson(string url, string accessToken, string jsonData)
 		{
-			var client = HttpClientHelpers.GetHttpClient();
-			HttpRequestMessage request;
-
-			request = new HttpRequestMessage(HttpMethod.Post, url);
-			request.Content = new StringContent(jsonData, Encoding.UTF8, "application/json");
-
-			if (!string.IsNullOrEmpty(accessToken))
+			using (var request = new HttpRequestMessage(HttpMethod.Post, url))
 			{
-				request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-			}
+				request.Content = new StringContent(jsonData, Encoding.UTF8, "application/json");
 
-			var response = await client.SendAsync(request);
-			return await response.Content.ReadAsStringAsync();
+				if (!string.IsNullOrEmpty(accessToken))
+				{
+					request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+				}
+
+				using (var response = await HttpClientHelpers.GetHttpClient().SendAsync(request))
+				{
+					return await response.Content.ReadAsStringAsync();
+				}
+			}
 		}
 
 		private static void ThrowOnError(HttpStatusCode statusCode, string responseString)
@@ -68,30 +69,6 @@
 				case HttpStatusCode.InternalServerError:
 					throw new WebException(responseObject.ErrorMessage, WebExceptionStatus.UnknownError);
 			}
-		}
-	}
-
-	internal static class HttpClientHelpers
-	{
-		private static HttpClient _client;
-
-		static HttpClientHelpers()
-		{
-			_client = new HttpClient();
-		}
-
-		internal static HttpClient GetHttpClient() => _client;
-
-		internal static TimeSpan DefaultTimeOut => TimeSpan.FromSeconds(100);
-
-		internal static void SetTimeout(TimeSpan timeSpan)
-		{
-			_client.Timeout = timeSpan;
-		}
-
-		internal static void ResetTimeout()
-		{
-			SetTimeout(DefaultTimeOut);
 		}
 	}
 }

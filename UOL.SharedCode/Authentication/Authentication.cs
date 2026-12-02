@@ -14,7 +14,7 @@
 			this.config = config;
 		}
 
-		public (string, PKCECode) BuildAuthorizationCodeUrl()
+		public (string Url, PKCECode Codes) BuildAuthorizationCodeUrl()
 		{
 			// First generate the PKCE verifier and challenge
 			var pkceCodes = PKCECode.GeneratePKCECodes();

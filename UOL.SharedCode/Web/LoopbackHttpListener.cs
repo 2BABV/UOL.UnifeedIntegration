@@ -9,26 +9,26 @@
 	{
 		private const int DefaultTimeout = 60 * 5; // 5 mins (in seconds)
 
-		private readonly TaskCompletionSource<string> _source = new TaskCompletionSource<string>();
-		private readonly string _listenerPrefix;
+		private readonly TaskCompletionSource<string> source = new TaskCompletionSource<string>();
+		private readonly string listenerPrefix;
 		[System.Diagnostics.CodeAnalysis.SuppressMessage("Code Quality", "IDE0069:Disposable fields should be disposed", Justification = "Close is used")]
-		private HttpListener _listener;
+		private HttpListener listener;
 
 		public LoopbackHttpListener(string listenerPrefix)
 		{
-			this._listenerPrefix = listenerPrefix;
+			this.listenerPrefix = listenerPrefix;
 		}
 
 		public async void Start()
 		{
-			_listener = new HttpListener();
-			_listener.Prefixes.Add(_listenerPrefix);
-			_listener.Start();
+			listener = new HttpListener();
+			listener.Prefixes.Add(listenerPrefix);
+			listener.Start();
 
 			// wait for the authorization response.
-			var context = await _listener.GetContextAsync().ConfigureAwait(false);
+			var context = await listener.GetContextAsync().ConfigureAwait(false);
 			SetResult(context.Request.Url.ToString(), context);
-			_listener.Stop();
+			listener.Stop();
 		}
 
 		public void Dispose()
@@ -36,7 +36,7 @@
 			Task.Run(async () =>
 			{
 				await Task.Delay(500);
-				_listener.Close();
+				listener.Close();
 			});
 		}
 
@@ -45,10 +45,10 @@
 			Task.Run(async () =>
 			{
 				await Task.Delay(timeoutInSeconds * 1000);
-				_source.TrySetCanceled();
+				source.TrySetCanceled();
 			});
 
-			return _source.Task;
+			return source.Task;
 		}
 
 		private void SetResult(string value, HttpListenerContext ctx)
@@ -64,7 +64,7 @@
 				responseOutput.Write(buffer, 0, buffer.Length);
 				responseOutput.Close();
 
-				_source.TrySetResult(value);
+				source.TrySetResult(value);
 			}
 			catch
 			{
